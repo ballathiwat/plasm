@@ -29,7 +29,7 @@ export type InputSize = "sm" | "md" | "lg";
 type SharedProps = {
   /** Field label */
   label?: string;
-  /** Mark as required (shows * after label) */
+  /** Mark as required (shows * after label, sets aria-required) */
   required?: boolean;
   /** Left icon */
   icon?: ReactNode;
@@ -95,7 +95,7 @@ export default function FormInput(props: FormInputProps) {
     type = "text",
     value,
     onChange,
-     readOnly, 
+    readOnly,
     ...rest
   } = props;
 
@@ -108,6 +108,9 @@ export default function FormInput(props: FormInputProps) {
   const msgId = `${fieldId}-msg`;
   const describedBy = error || helper ? msgId : undefined;
 
+  // Check if disabled (from rest props)
+  const isDisabled = !!(rest as { disabled?: boolean }).disabled;
+
   const togglePwd = useCallback(() => setShowPwd((s) => !s), []);
 
   // Build field class
@@ -117,7 +120,9 @@ export default function FormInput(props: FormInputProps) {
     size !== "md" && `plasm-input__field--${size}`,
     mono && "plasm-input__field--mono",
     icon && "plasm-input__field--icon-left",
-    (iconRight || isPassword) && "plasm-input__field--icon-right",
+    isPassword
+      ? "plasm-input__field--password"
+      : (iconRight ? "plasm-input__field--icon-right" : null),
   ]
     .filter(Boolean)
     .join(" ");
@@ -152,6 +157,7 @@ export default function FormInput(props: FormInputProps) {
             className={fieldCls}
             id={fieldId}
             aria-invalid={!!error}
+            aria-required={required || undefined}
             aria-describedby={describedBy}
             value={value as string}
             onChange={(e) => onChange(e.target.value)}
@@ -175,6 +181,7 @@ export default function FormInput(props: FormInputProps) {
             className={fieldCls}
             id={fieldId}
             aria-invalid={!!error}
+            aria-required={required || undefined}
             aria-describedby={describedBy}
             type={isPassword ? (showPwd ? "text" : "password") : type}
             value={value}
@@ -203,8 +210,11 @@ export default function FormInput(props: FormInputProps) {
             onClick={togglePwd}
             aria-label={showPwd ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
             aria-pressed={showPwd}
+            aria-controls={fieldId}
+            title={showPwd ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
+            disabled={isDisabled}
           >
-            {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
+            {showPwd ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
         )}
 

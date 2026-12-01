@@ -62,9 +62,14 @@
   padding-left: 40px;
 }
 
-/* With right icon */
+/* With right icon (non-password) */
 .plasm-input__field--icon-right {
   padding-right: 38px;
+}
+
+/* Password field — wider padding for 44×44 toggle button */
+.plasm-input__field--password {
+  padding-right: 52px;
 }
 
 /* Icons */
@@ -84,24 +89,36 @@
   right: 12px;
 }
 
-/* Clickable right icon (e.g. password toggle) */
+/* Password toggle button — 44×44 touch target */
 .plasm-input__icon-btn {
   position: absolute;
   top: 50%;
-  right: 8px;
+  right: 4px;
   transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: none;
   border: none;
   cursor: pointer;
-  padding: 4px;
-  display: flex;
-  align-items: center;
+  padding: 0;
   color: var(--text-secondary, #5A6A7E);
   border-radius: var(--radius-sm, 6px);
   transition: color 0.15s;
 }
 .plasm-input__icon-btn:hover {
   color: var(--text-primary, #1a2332);
+}
+.plasm-input__icon-btn:focus-visible {
+  outline: 2px solid var(--primary, #2563EB);
+  outline-offset: -4px;
+}
+.plasm-input__icon-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 /* Textarea */
