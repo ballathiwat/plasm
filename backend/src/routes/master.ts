@@ -12,12 +12,19 @@ const fail = (res: any, e: unknown, tag: string) => {
 };
 
 // ───────── ชนิด / หมู่เลือด (โครงเหมือนกัน) ─────────
+const codeMasterDelegates = {
+  masterPlasmaType: prisma.masterPlasmaType,
+  masterBloodType: prisma.masterBloodType,
+} as const;
+
+type CodeMasterModel = keyof typeof codeMasterDelegates;
+
 function codeMaster(
   path: string,
-  model: "masterPlasmaType" | "masterBloodType",
+  model: CodeMasterModel,
   upper: boolean,
 ) {
-  const db = (prisma as any)[model];
+  const db = codeMasterDelegates[model];
   const norm = (v: unknown) => {
     const s = String(v ?? "").trim();
     return upper ? s.toUpperCase() : s;

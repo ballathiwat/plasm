@@ -30,11 +30,20 @@ router.put("/", adminOnly, async (req, res) => {
     // settings.key = 'minimumStock' เดิมยังเก็บไว้ในตาราง แต่ไม่ถูกอ่าน/เขียนอีก
     const { shelfPositions } = req.body;
 
-    if (shelfPositions) {
+    if (shelfPositions !== undefined) {
+      if (typeof shelfPositions !== "object" || shelfPositions === null || Array.isArray(shelfPositions)) {
+        res.status(400).json({ message: "shelfPositions ต้องเป็น object" });
+        return;
+      }
+      const val = JSON.stringify(shelfPositions);
+      if (val.length > 10_000) {
+        res.status(400).json({ message: "shelfPositions มีขนาดใหญ่เกินไป" });
+        return;
+      }
       await prisma.setting.upsert({
         where: { key: "shelfPositions" },
-        update: { value: shelfPositions },
-        create: { key: "shelfPositions", value: shelfPositions },
+        update: { value: val },
+        create: { key: "shelfPositions", value: val },
       });
     }
 

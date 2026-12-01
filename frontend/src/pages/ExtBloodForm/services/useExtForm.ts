@@ -294,16 +294,6 @@ export default function useExtForm() {
       .filter((a) => a.file)
       .forEach((a) => fd.append("files", a.file!));
 
-    // debug — ลบทีหลังได้
-    console.log(
-      "bloodProducts loaded:",
-      bloodProducts.length,
-      "matched:",
-      matched?.code,
-      matched?.id,
-    );
-    console.log("bloodProductId sent:", fd.get("bloodProductId"));
-
     return fd;
   };
 

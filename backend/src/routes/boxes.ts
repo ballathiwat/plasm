@@ -1,7 +1,7 @@
 // src/routes/boxes.ts
 
 import { Router } from "express";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { boxDto, zoneSelect } from "../lib/boxDto";
 import {
@@ -22,7 +22,7 @@ const sendHttpError = (res: any, error: unknown, tag: string) => {
     res.status(error.status).json({ message: error.message, ...error.extra });
     return;
   }
-  if ((error as any)?.code === "P2002") {
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
     res.status(409).json({ message: "ช่องนี้มีกล่องอยู่แล้ว หรือข้อมูลซ้ำ" });
     return;
   }

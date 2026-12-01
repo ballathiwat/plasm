@@ -30,8 +30,8 @@ export default function useMasterData(notify: (t: ToastState) => void) {
       setBloodTypes(b)
       registerMasterColors(b, p)
       setZones(z)
-    } catch (err: any) {
-      notify({ type: 'error', msg: err?.message || 'โหลดข้อมูลไม่สำเร็จ' })
+    } catch (err: unknown) {
+      notify({ type: 'error', msg: err instanceof Error ? err.message : 'โหลดข้อมูลไม่สำเร็จ' })
     } finally {
       setLoading(false)
     }
@@ -46,8 +46,8 @@ export default function useMasterData(notify: (t: ToastState) => void) {
       notify({ type: 'success', msg: okMsg })
       await reload()
       return true
-    } catch (err: any) {
-      notify({ type: 'error', msg: err?.message || 'เกิดข้อผิดพลาด' })
+    } catch (err: unknown) {
+      notify({ type: 'error', msg: err instanceof Error ? err.message : 'เกิดข้อผิดพลาด' })
       return false
     }
   }

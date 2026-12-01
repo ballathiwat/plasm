@@ -34,7 +34,7 @@ app.use(cors({
   credentials: true,
 }))
 app.use(express.json({ limit: '1mb' }))       // สำหรับ JSON routes ปกติ
-app.use(express.urlencoded({ limit: '100mb', extended: true }))  // ถ้ามี
+app.use(express.urlencoded({ limit: '1mb', extended: true }))
 app.use(cookieParser())
 
 // ===== Health check =====

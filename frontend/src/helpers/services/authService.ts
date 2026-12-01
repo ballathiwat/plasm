@@ -41,13 +41,6 @@ const authService = {
       sessionStorage.removeItem('authUser')
     }
   },
-  /**
-   * Get current user จาก session
-   */
-  getCurrentUser: (): AuthUser | null => {
-    const raw = sessionStorage.getItem('authUser')
-    return raw ? (JSON.parse(raw) as AuthUser) : null
-  },
 }
 
 export default authService

@@ -7,23 +7,32 @@ import { locationKey } from "../lib/boxDto";
 const router = Router();
 
 // ===== GET /api/v1/units =====
-router.get("/", async (_req, res) => {
+router.get("/", async (req, res) => {
   try {
-    const units = await prisma.unit.findMany({
-      include: {
-        box: {
-          select: {
-            boxLabel: true,
-            blood: true,
-            zone: { select: { legacyKey: true, name: true } },
-            shelf: true,
-            status: true,
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const pageSize = Math.min(200, Math.max(1, Number(req.query.pageSize) || 50));
+    const skip = (page - 1) * pageSize;
+
+    const [units, total] = await Promise.all([
+      prisma.unit.findMany({
+        include: {
+          box: {
+            select: {
+              boxLabel: true,
+              blood: true,
+              zone: { select: { legacyKey: true, name: true } },
+              shelf: true,
+              status: true,
+            },
           },
         },
-      },
-      orderBy: { createdAt: "desc" },
-    });
-    res.json(units);
+        orderBy: { createdAt: "desc" },
+        take: pageSize,
+        skip,
+      }),
+      prisma.unit.count(),
+    ]);
+    res.json({ data: units, total, page, pageSize });
   } catch (error) {
     console.error("GET /units error:", error);
     res.status(500).json({ message: "เกิดข้อผิดพลาด" });
