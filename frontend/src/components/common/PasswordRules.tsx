@@ -23,7 +23,7 @@ function check(password: string, index: number): boolean {
     case 1: return /[a-z]/.test(password)
     case 2: return /[A-Z]/.test(password)
     case 3: return /[0-9]/.test(password)
-    case 4: return /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/.test(password)
+    case 4: return /[!@#$%^&*()_+\-=[{};':"\\|,.<>/?`~\]]/.test(password)
     default: return false
   }
 }

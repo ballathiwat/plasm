@@ -52,6 +52,13 @@ app.use(express.json({ limit: '1mb' }))       // สำหรับ JSON routes 
 app.use(express.urlencoded({ limit: '1mb', extended: true }))
 app.use(cookieParser())
 
+// ป้องกัน browser/proxy cache ข้อมูลผู้ป่วยและข้อมูลสำคัญ
+app.use('/api', (_req, res, next) => {
+  res.set('Cache-Control', 'no-store')
+  res.set('Pragma', 'no-cache')
+  next()
+})
+
 // ===== Health check =====
 app.get('/api/v1/health', (_req, res) => {
   res.json({ status: 'ok', service: 'plasm-backend' })

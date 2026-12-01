@@ -27,7 +27,6 @@ export const GET_UNIT_CHECK = `${API}/units/check`   // ?unit=
 export const PATCH_UNIT_WITHDRAW = `${API}/units`    // + /:id/withdraw
 
 // ===== Stock =====
-export const GET_STOCK_SUMMARY = `${API}/stock/summary`
 export const GET_STOCK_DAILY = `${API}/stock/daily`
 export const GET_STOCK_REPORT = `${API}/stock/report`
 // สต็อกขั้นต่ำ ราย ชนิดเลือด × หมู่เลือด
@@ -43,10 +42,6 @@ export const GET_LOG = `${API}/log`
 export const GET_USERS = `${API}/users`
 export const POST_USER = `${API}/users`
 export const PATCH_USER = `${API}/users`    // + /:id
-
-// ===== Settings =====
-export const GET_SETTINGS = `${API}/settings`
-export const PUT_SETTINGS = `${API}/settings`
 
 // ===== Master data =====
 export const MASTER_PLASMA_TYPES = `${API}/master/plasma-types`

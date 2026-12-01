@@ -92,8 +92,6 @@ export default function ExtBloodPage() {
 
       />
         </>
-        
-         
       )}
 
       {h.selectedIds.length > 0 && <ExtBatchBar count={h.selectedIds.length} onApprove={() => h.openApprove()} onClear={h.clearSelection} />}
