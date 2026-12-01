@@ -12,19 +12,16 @@ const fail = (res: any, e: unknown, tag: string) => {
 };
 
 // ───────── ชนิด / หมู่เลือด (โครงเหมือนกัน) ─────────
-const codeMasterDelegates = {
-  masterPlasmaType: prisma.masterPlasmaType,
-  masterBloodType: prisma.masterBloodType,
-} as const;
-
-type CodeMasterModel = keyof typeof codeMasterDelegates;
+const codeMasterModels = ["masterPlasmaType", "masterBloodType"] as const;
+type CodeMasterModel = (typeof codeMasterModels)[number];
 
 function codeMaster(
   path: string,
   model: CodeMasterModel,
   upper: boolean,
 ) {
-  const db = codeMasterDelegates[model];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Prisma delegates have incompatible union signatures
+  const db = prisma[model] as any;
   const norm = (v: unknown) => {
     const s = String(v ?? "").trim();
     return upper ? s.toUpperCase() : s;

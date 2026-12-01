@@ -50,7 +50,7 @@ router.get("/documents", async (req, res) => {
     const skip = (page - 1) * limit;
 
     const where: Prisma.ExtDocumentWhereInput = {};
-    if (req.query.status) where.status = String(req.query.status);
+    if (req.query.status) where.status = String(req.query.status) as Prisma.ExtDocumentWhereInput["status"];
     if (req.query.sourceId) where.sourceId = String(req.query.sourceId);
     if (req.query.bloodProductId)
       where.bloodProductId = String(req.query.bloodProductId);
@@ -918,20 +918,16 @@ router.get("/summary", async (_req, res) => {
 //  Master data CRUD
 // ═════════════════════════════════════════════
 
-const extMasterDelegates = {
-  extSource: prisma.extSource,
-  extStorage: prisma.extStorage,
-  extExportReason: prisma.extExportReason,
-} as const;
-
-type ExtMasterModel = keyof typeof extMasterDelegates;
+const extMasterModels = ["extSource", "extStorage", "extExportReason"] as const;
+type ExtMasterModel = (typeof extMasterModels)[number];
 
 function masterCrud(
   path: string,
   model: ExtMasterModel,
   nameField = "name",
 ) {
-  const db = extMasterDelegates[model];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Prisma delegates have incompatible union signatures
+  const db = prisma[model] as any;
 
   router.get(path, async (_req, res) => {
     try {
