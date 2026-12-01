@@ -5,6 +5,7 @@ import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
+import rateLimit from 'express-rate-limit'
 import { authGuard } from './middleware/auth'
 import cookieParser from 'cookie-parser'
 
@@ -31,6 +32,18 @@ const PORT = process.env.PORT || 3000
 
 // ===== Middleware =====
 app.use(helmet())
+
+// Global rate limit — กัน brute force / DDoS ทุก endpoint
+// (login มี limiter แยกที่เข้มกว่าอยู่แล้วใน routes/auth.ts)
+const globalLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000,  // 1 นาที
+  limit: 200,                // 200 req / นาที / IP
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { message: 'คำขอมากเกินไป กรุณารอสักครู่' },
+})
+app.use(globalLimiter)
+
 app.use(cors({
   origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
   credentials: true,

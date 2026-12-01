@@ -4,6 +4,9 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    sourcemap: false, // ไม่เปิดเผย source code ใน production
+  },
   server: {
     proxy: {
       '/api': {

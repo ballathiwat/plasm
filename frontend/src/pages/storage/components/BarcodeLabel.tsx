@@ -94,8 +94,15 @@ export default function BarcodeLabel({ data, onClose }: Props) {
     const printWindow = window.open("", "_blank", "width=600,height=600");
     if (!printWindow) return;
 
+    // Escape HTML entities เพื่อป้องกัน XSS ใน <title>
+    const safeTitle = data.boxLabel
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
     printWindow.document.write(`<!DOCTYPE html>
-<html><head><title>${data.boxLabel}</title>
+<html><head><title>${safeTitle}</title>
 <style>
   @page { size: 100mm 100mm; margin: 0; }
   * { margin: 0; padding: 0; box-sizing: border-box; }
