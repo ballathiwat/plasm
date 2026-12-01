@@ -55,8 +55,8 @@ export default function useProfile() {
       setToast({ type: 'success', msg: 'เปลี่ยนรหัสผ่านสำเร็จ' })
       setForm(DEFAULT_FORM)
       setErrors({})
-    } catch (err: any) {
-      setToast({ type: 'error', msg: err?.message || 'เกิดข้อผิดพลาด' })
+    } catch (err: unknown) {
+      setToast({ type: 'error', msg: err instanceof Error ? err.message : 'เกิดข้อผิดพลาด' })
     } finally {
       setSaving(false)
     }

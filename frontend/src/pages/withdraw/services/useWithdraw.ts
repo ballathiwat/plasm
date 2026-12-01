@@ -73,8 +73,9 @@ export default function useWithdraw() {
           setToast({ type: 'success', msg: `นำออกกล่อง ${box.boxLabel} สำเร็จ` })
           setSelectedBox(null)
           loadBoxes()
-        } catch (err: any) {
-          setToast({ type: 'error', msg: err?.response?.data?.message || 'เกิดข้อผิดพลาด' })
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : 'เกิดข้อผิดพลาด'
+          setToast({ type: 'error', msg })
         } finally {
           setWithdrawingBox(false)
         }
@@ -99,8 +100,9 @@ export default function useWithdraw() {
             setSelectedBox(updated)
           }
           loadBoxes()
-        } catch (err: any) {
-          setToast({ type: 'error', msg: err?.response?.data?.message || 'เกิดข้อผิดพลาด' })
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : 'เกิดข้อผิดพลาด'
+          setToast({ type: 'error', msg })
         } finally {
           setWithdrawingUnits((s) => { const n = new Set(s); n.delete(unitId); return n })
         }

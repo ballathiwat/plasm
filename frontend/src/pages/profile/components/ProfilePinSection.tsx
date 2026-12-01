@@ -42,8 +42,8 @@ export default function ProfilePinSection({ onToast }: { onToast: (t: ToastState
       onToast({ type: 'success', msg: status?.hasPin ? 'เปลี่ยน PIN สำเร็จ' : 'ตั้ง PIN สำเร็จ — ใช้ลงนามได้ทันที' })
       setPassword(''); setPin(''); setConfirmPin(''); setErrors({})
       setStatus({ hasPin: true, lockedUntil: null })
-    } catch (err: any) {
-      const msg = err?.message || 'ตั้ง PIN ไม่สำเร็จ ลองใหม่อีกครั้ง'
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'ตั้ง PIN ไม่สำเร็จ ลองใหม่อีกครั้ง'
       if (/รหัสผ่าน/.test(msg)) setErrors({ password: msg })
       else onToast({ type: 'error', msg })
     } finally {

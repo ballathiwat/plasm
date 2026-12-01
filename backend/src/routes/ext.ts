@@ -2,6 +2,7 @@
 
 import { Router } from "express";
 import bcrypt from "bcryptjs";
+import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { adminOnly } from "../middleware/auth";
 import { hashPin, verifyPin } from "../lib/extPin";
@@ -30,10 +31,7 @@ const router = Router();
 const fail = (res: any, e: unknown, tag: string) => {
   console.error(tag, e);
   // Prisma unique constraint violation (P2002)
-  if (
-    typeof e === "object" && e !== null && "code" in e &&
-    (e as any).code === "P2002"
-  ) {
+  if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
     res.status(409).json({ message: "เลขถุงเลือดซ้ำในระบบ (DB constraint)" });
     return;
   }
@@ -51,7 +49,7 @@ router.get("/documents", async (req, res) => {
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
     const skip = (page - 1) * limit;
 
-    const where: any = {};
+    const where: Prisma.ExtDocumentWhereInput = {};
     if (req.query.status) where.status = String(req.query.status);
     if (req.query.sourceId) where.sourceId = String(req.query.sourceId);
     if (req.query.bloodProductId)
@@ -361,27 +359,27 @@ router.post(
         }
       }
 
-      // ── เช็คเลขถุงซ้ำในระบบ (ไม่นับเอกสารตัวเอง) ──
-      if (bags.length > 0) {
-        const dupes = await prisma.extBag.findMany({
-          where: { bagNumber: { in: bags }, documentId: { not: existing.id } },
-          include: { document: { select: { docNumber: true } } },
-        });
-        if (dupes.length > 0) {
-          const list = dupes
-            .map((d) => d.bagNumber + " (อยู่ใน " + d.document.docNumber + ")")
-            .join(", ");
-          res.status(409).json({ message: "เลขถุงเลือดซ้ำในระบบ: " + list });
-          return;
+      // ── เช็คเลขถุงซ้ำในระบบ + ลบ/สร้างถุงใหม่ ภายใน transaction ──
+      const doc = await prisma.$transaction(async (tx) => {
+        if (bags.length > 0) {
+          const dupes = await tx.extBag.findMany({
+            where: { bagNumber: { in: bags }, documentId: { not: existing.id } },
+            include: { document: { select: { docNumber: true } } },
+          });
+          if (dupes.length > 0) {
+            const list = dupes
+              .map((d) => d.bagNumber + " (อยู่ใน " + d.document.docNumber + ")")
+              .join(", ");
+            throw { statusCode: 409, message: "เลขถุงเลือดซ้ำในระบบ: " + list };
+          }
         }
-      }
 
-      // Delete old bags and recreate
-      await prisma.extBag.deleteMany({
-        where: { documentId: existing.id, status: "IN_STOCK" },
-      });
+        // Delete old bags and recreate
+        await tx.extBag.deleteMany({
+          where: { documentId: existing.id, status: "IN_STOCK" },
+        });
 
-      const doc = await prisma.extDocument.update({
+        return tx.extDocument.update({
         where: { id: req.params.id as string },
         data: {
           receivedDate: receivedDate ? new Date(receivedDate) : undefined,
@@ -417,9 +415,14 @@ router.post(
         },
         include: extDocInclude,
       });
+      }); // end $transaction
 
       res.json(formatExtDoc(doc));
-    } catch (e) {
+    } catch (e: any) {
+      if (e?.statusCode) {
+        res.status(e.statusCode).json({ message: e.message });
+        return;
+      }
       fail(res, e, "PUT /ext/documents/:id");
     }
   },
@@ -915,12 +918,20 @@ router.get("/summary", async (_req, res) => {
 //  Master data CRUD
 // ═════════════════════════════════════════════
 
+const extMasterDelegates = {
+  extSource: prisma.extSource,
+  extStorage: prisma.extStorage,
+  extExportReason: prisma.extExportReason,
+} as const;
+
+type ExtMasterModel = keyof typeof extMasterDelegates;
+
 function masterCrud(
   path: string,
-  model: "extSource" | "extStorage" | "extExportReason",
+  model: ExtMasterModel,
   nameField = "name",
 ) {
-  const db = (prisma as any)[model];
+  const db = extMasterDelegates[model];
 
   router.get(path, async (_req, res) => {
     try {
@@ -979,7 +990,19 @@ function masterCrud(
 
   router.patch(`${path}/reorder`, adminOnly, async (req: any, res: any) => {
     try {
-      const ids: string[] = req.body.ids;
+      const { ids } = req.body;
+      if (!Array.isArray(ids)) {
+        res.status(400).json({ message: "ids ต้องเป็น array" });
+        return;
+      }
+      if (ids.length === 0 || ids.length > 200) {
+        res.status(400).json({ message: "จำนวน ids ไม่ถูกต้อง" });
+        return;
+      }
+      if (!ids.every((id: unknown) => typeof id === "string" && id.length > 0)) {
+        res.status(400).json({ message: "ids แต่ละตัวต้องเป็น string" });
+        return;
+      }
       for (let i = 0; i < ids.length; i++) {
         await db.update({ where: { id: ids[i] }, data: { sort: i } });
       }

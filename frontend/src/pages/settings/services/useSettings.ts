@@ -75,8 +75,8 @@ export default function useSettings() {
       setUserForm(DEFAULT_USER_FORM);
       setShowUserForm(false);
       loadUsers();
-    } catch (err: any) {
-      setToast({ type: "error", msg: err?.message || "เกิดข้อผิดพลาด" });
+    } catch (err: unknown) {
+      setToast({ type: "error", msg: err instanceof Error ? err.message : "เกิดข้อผิดพลาด" });
     } finally {
       setSavingUser(false);
     }
@@ -91,8 +91,8 @@ export default function useSettings() {
         msg: `${user.active ? "ปิดใช้งาน" : "เปิดใช้งาน"} "${user.name}" สำเร็จ`,
       });
       loadUsers();
-    } catch (err: any) {
-      setToast({ type: "error", msg: err?.message || "เกิดข้อผิดพลาด" });
+    } catch (err: unknown) {
+      setToast({ type: "error", msg: err instanceof Error ? err.message : "เกิดข้อผิดพลาด" });
     }
   };
 
@@ -101,8 +101,8 @@ export default function useSettings() {
     try {
       await settingsService.updateUser(userId, { password: newPassword });
       setToast({ type: "success", msg: "ตั้งรหัสผ่านใหม่สำเร็จ" });
-    } catch (err: any) {
-      setToast({ type: "error", msg: err?.message || "เกิดข้อผิดพลาด" });
+    } catch (err: unknown) {
+      setToast({ type: "error", msg: err instanceof Error ? err.message : "เกิดข้อผิดพลาด" });
       throw err; // re-throw ให้ modal จัดการ
     }
   };
