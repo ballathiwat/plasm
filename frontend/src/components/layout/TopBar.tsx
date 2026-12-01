@@ -2,8 +2,8 @@
 //  frontend/src/components/layout/TopBar.tsx
 // ============================================================
 
-import { useState, useRef, useEffect } from 'react'
-import { User, ChevronDown, UserCircle } from 'lucide-react'
+import { useState, useRef, useEffect, useCallback } from 'react'
+import { User, ChevronDown, UserCircle, LogOut } from 'lucide-react'
 import { PAGE_TITLES, type UserRole } from '../../types/navigation'
 import NotificationBell from './NotificationBell'
 import type { MinStockStatusItem } from '../../helpers/minStock'
@@ -19,16 +19,21 @@ interface TopBarProps {
   stockAlerts?: MinStockStatusItem[]
   onNotificationAcknowledge?: (n: MinStockStatusItem) => Promise<void> | void
   userId?: string
+  onLogout?: () => void | Promise<void>
 }
 
 export default function TopBar({
   activeModule, userName, userRole, onNavigate,
   notificationCount = 0, approvalCount = 0, stockAlerts = [], onNotificationAcknowledge, userId = '',
+  onLogout,
 }: TopBarProps) {
   const title = PAGE_TITLES[activeModule] || 'BLIS'
   const [showMenu, setShowMenu] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
 
+  // ปิด dropdown เมื่อคลิกนอก
   useEffect(() => {
     if (!showMenu) return
     const handler = (e: MouseEvent) => {
@@ -37,6 +42,30 @@ export default function TopBar({
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [showMenu])
+
+  // กด Escape → ปิด dropdown แล้ว focus กลับปุ่มผู้ใช้
+  useEffect(() => {
+    if (!showMenu) return
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowMenu(false)
+        triggerRef.current?.focus()
+      }
+    }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [showMenu])
+
+  const handleLogout = useCallback(async () => {
+    if (loggingOut || !onLogout) return
+    setLoggingOut(true)
+    setShowMenu(false)
+    try {
+      await onLogout()
+    } finally {
+      setLoggingOut(false)
+    }
+  }, [loggingOut, onLogout])
 
   return (
     <header
@@ -59,7 +88,10 @@ export default function TopBar({
         {/* User menu */}
         <div ref={menuRef} style={{ position: 'relative' }}>
           <button
+            ref={triggerRef}
             onClick={() => setShowMenu(!showMenu)}
+            aria-haspopup="menu"
+            aria-expanded={showMenu}
             style={{
               display: 'flex', alignItems: 'center', gap: 8,
               background: 'none', border: 'none', cursor: 'pointer',
@@ -82,12 +114,15 @@ export default function TopBar({
           </button>
 
           {showMenu && (
-            <div style={{
-              position: 'absolute', top: '100%', right: 0, marginTop: 4, minWidth: 180,
-              background: 'var(--surface, #fff)', border: '1px solid var(--border)',
-              borderRadius: 'var(--radius-md, 8px)', boxShadow: 'var(--shadow-md)',
-              overflow: 'hidden', animation: 'plasm-fade-in 0.15s ease', zIndex: 50,
-            }}>
+            <div
+              role="menu"
+              style={{
+                position: 'absolute', top: '100%', right: 0, marginTop: 4, minWidth: 180,
+                background: 'var(--surface, #fff)', border: '1px solid var(--border)',
+                borderRadius: 'var(--radius-md, 8px)', boxShadow: 'var(--shadow-md)',
+                overflow: 'hidden', animation: 'plasm-fade-in 0.15s ease', zIndex: 50,
+              }}
+            >
               <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)' }}>
                 <div style={{ fontSize: 14, fontWeight: 600 }}>{userName}</div>
                 <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
@@ -95,6 +130,7 @@ export default function TopBar({
                 </div>
               </div>
               <button
+                role="menuitem"
                 onClick={() => { setShowMenu(false); onNavigate?.('profile') }}
                 style={{
                   width: '100%', display: 'flex', alignItems: 'center', gap: 10,
@@ -106,6 +142,27 @@ export default function TopBar({
               >
                 <UserCircle size={16} color="var(--text-secondary)" /> โปรไฟล์
               </button>
+              {onLogout && (
+                <button
+                  role="menuitem"
+                  onClick={handleLogout}
+                  disabled={loggingOut}
+                  aria-busy={loggingOut}
+                  style={{
+                    width: '100%', display: 'flex', alignItems: 'center', gap: 10,
+                    padding: '10px 16px', background: 'none', border: 'none',
+                    borderTop: '1px solid var(--border)',
+                    cursor: loggingOut ? 'not-allowed' : 'pointer',
+                    fontSize: 13, color: '#DC2626', fontFamily: 'inherit',
+                    transition: 'background 0.1s', opacity: loggingOut ? 0.6 : 1,
+                  }}
+                  onMouseEnter={(e) => { if (!loggingOut) e.currentTarget.style.background = '#FEF2F2' }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = 'none' }}
+                >
+                  <LogOut size={16} color="#DC2626" />
+                  {loggingOut ? 'กำลังออกจากระบบ...' : 'ออกจากระบบ'}
+                </button>
+              )}
             </div>
           )}
         </div>

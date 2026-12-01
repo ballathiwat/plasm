@@ -221,3 +221,10 @@ a:hover { color: var(--primary-hover); }
 .bb-B  { background: var(--group-b-surface);  color: var(--group-b-ink); }
 .bb-O  { background: var(--group-o-surface);  color: var(--group-o-ink); }
 .bb-AB { background: var(--group-ab-surface); color: var(--group-ab-ink); }
+
+/* TopBar user dropdown — focus-visible ring */
+[role="menu"] > button:focus-visible,
+[aria-haspopup="menu"]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}

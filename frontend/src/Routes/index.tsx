@@ -72,8 +72,11 @@ function LayoutWrapper({ children }: { children: React.ReactNode }) {
   };
 
   const handleLogout = async () => {
-    await authService.logout();
-    navigate("/login", { replace: true });
+    try {
+      await authService.logout();
+    } finally {
+      navigate("/login", { replace: true });
+    }
   };
 
   return (
