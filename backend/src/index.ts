@@ -4,6 +4,7 @@
 import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
+import helmet from 'helmet'
 import { authGuard } from './middleware/auth'
 import cookieParser from 'cookie-parser'
 
@@ -29,6 +30,7 @@ app.set('trust proxy', 1)
 const PORT = process.env.PORT || 3000
 
 // ===== Middleware =====
+app.use(helmet())
 app.use(cors({
   origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
   credentials: true,
