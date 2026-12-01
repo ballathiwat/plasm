@@ -31,7 +31,7 @@ const NAV: NavGroup[] = [
     { k: 'stock', label: 'สต็อกขั้นต่ำ', icon: Gauge },
     { k: 'users', label: 'ผู้ใช้', icon: Users },
   ] },
-  { key: 'master', label: 'ข้อมูลหลัก', note: 'ใช้ร่วมกันทั้งพลาสมาและเลือดภายนอก', items: [
+  { key: 'master', label: 'ข้อมูลหลัก', note: 'ใช้ร่วมกันทั้งพลาสมาและเลือดมาจากสถานที่', items: [
     { k: 'plasma', label: 'ชนิดเลือด', icon: Droplet },
     { k: 'blood', label: 'หมู่เลือด', icon: TestTube },
     { k: 'zones', label: 'สถานที่จัดเก็บ', icon: Warehouse },
@@ -252,7 +252,7 @@ export default function SettingsPage() {
           {tab === 'extStorages' && (
             <SettingsOptionList
               key="extStorages"
-              title="ตำแหน่งจัดเก็บเลือดภายนอก"
+              title="ตำแหน่งจัดเก็บเลือดมาจากสถานที่"
               description="ตัวเลือกในฟอร์มบันทึกรับเลือดจากภายนอก (ยังแยกจาก สถานที่จัดเก็บ ของพลาสมา)"
               placeholder="ตำแหน่งใหม่ เช่น ตู้ -30°C ชั้น 3"
               items={ext.storageItems}
@@ -269,7 +269,7 @@ export default function SettingsPage() {
             <SettingsOptionList
               key="extReasons"
               title="เหตุผลการนำออก"
-              description="ตัวเลือกเมื่อนำเลือดภายนอกออกจากคลัง"
+              description="ตัวเลือกเมื่อนำเลือดมาจากสถานที่ ออกจากคลัง"
               placeholder="เหตุผลใหม่ เช่น ส่งต่อโรงพยาบาลอื่น"
               items={ext.reasonItems}
               loading={ext.loading}
