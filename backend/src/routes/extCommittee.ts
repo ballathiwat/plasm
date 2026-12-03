@@ -10,7 +10,7 @@ import { COMMITTEE_ROLES, ROLE_LABEL, deriveDocStatus, getRoleRules, type Commit
 const router = Router()
 const fail = (res: Response, e: unknown, tag: string) => { console.error(tag, e); res.status(500).json({ message: 'เกิดข้อผิดพลาด' }) }
 const canManage = (doc: { createdById: string | null }, req: Request) => doc.createdById === req.user!.id || req.user!.role === 'ADMIN'
-const pinFail = (res: Response, r: any) => res.status(401).json({ message: r.locked ? 'PIN ถูกล็อก 15 นาที' : 'PIN ไม่ถูกต้อง', ...r })
+const pinFail = (res: Response, r: any) => res.status(403).json({ message: r.locked ? 'PIN ถูกล็อก 15 นาที' : 'PIN ไม่ถูกต้อง', pinError: true, ...r })
 const loadDoc = async (id: string) => formatExtDoc(await prisma.extDocument.findUnique({ where: { id }, include: extDocInclude }))
 
 // ── กติกาหน้าที่ที่แนะนำ (ตามชนิดเลือด) ──

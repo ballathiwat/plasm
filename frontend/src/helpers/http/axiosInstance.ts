@@ -39,7 +39,8 @@ axiosInstance.interceptors.response.use(
 
     const { status, data } = error.response;
 
-    // 401 → ลบ token อย่างเดียว (AuthProtected จัดการ redirect)
+    // 401 → session expired จริง (JWT หมดอายุ / ไม่มี cookie)
+    // PIN error ตอบ 403 + pinError flag → ไม่เข้าเงื่อนไขนี้
     if (status === 401) {
       sessionStorage.removeItem("authUser");
       const isLogin = error.config?.url?.includes("/login");
@@ -49,7 +50,7 @@ axiosInstance.interceptors.response.use(
     const errorMessages: Record<number, string> = {
       400: data?.message ?? "Bad Request",
       401: data?.message ?? "ไม่ได้รับอนุญาต",
-      403: "ไม่มีสิทธิ์เข้าถึง",
+      403: data?.message ?? "ไม่มีสิทธิ์เข้าถึง",
       404: "ไม่พบข้อมูลที่ร้องขอ",
       409: data?.message ?? "ข้อมูลซ้ำ",
       413: 'ไฟล์แนบมีขนาดใหญ่เกินไป — ลดจำนวนหรือขนาดไฟล์แล้วลองอีกครั้ง',
