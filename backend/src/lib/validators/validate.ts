@@ -47,7 +47,13 @@ export function validateQuery(schema: ZodSchema) {
       })
       return
     }
-    req.query = result.data as typeof req.query
+    // Express 5 makes req.query a getter-only property;
+    // override it so downstream handlers see parsed/coerced values
+    Object.defineProperty(req, 'query', {
+      value: result.data,
+      writable: true,
+      configurable: true,
+    })
     next()
   }
 }
@@ -70,7 +76,11 @@ export function validateParams(schema: ZodSchema) {
       })
       return
     }
-    req.params = result.data as typeof req.params
+    Object.defineProperty(req, 'params', {
+      value: result.data,
+      writable: true,
+      configurable: true,
+    })
     next()
   }
 }
