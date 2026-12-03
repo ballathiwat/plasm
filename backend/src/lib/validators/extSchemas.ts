@@ -104,4 +104,8 @@ export const extExportBagsBody = z.object({
     .min(1, 'กรุณาเลือกเหตุผลการนำออก'),
   exportDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'วันที่ต้องเป็นรูปแบบ YYYY-MM-DD').optional(),
   note: z.string().max(500, 'หมายเหตุยาวเกินไป').optional(),
+  pin: z
+    .string({ message: 'กรุณากรอก PIN' })
+    .length(6, 'PIN ต้องมี 6 หลัก')
+    .optional(),
 })

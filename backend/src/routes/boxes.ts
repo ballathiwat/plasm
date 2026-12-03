@@ -912,7 +912,7 @@ router.patch("/:id/location", validateBody(moveBoxBody), async (req, res) => {
     const slot = parseSlot(req.body.level, req.body.position);
 
     const updated = await prisma.$transaction(async (tx) => {
-      const box = await tx.box.findUnique({ where: { id: req.params.id } });
+      const box = await tx.box.findUnique({ where: { id: String(req.params.id) } });
       if (!box) throw new HttpError(404, "ไม่พบกล่อง");
       if (box.status === "WITHDRAWN") {
         throw new HttpError(400, "กล่องนี้ถูกนำออกแล้ว ไม่สามารถแก้ไขตำแหน่งได้");

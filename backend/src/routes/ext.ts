@@ -470,15 +470,11 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 router.post("/documents/:id/export", validateBody(extExportBagsBody), async (req, res) => {
   try {
     const id = String(req.params.id);
-    const { bagIds: rawBagIds, reasonId, exportDate, note } = req.body;
+    const { bagIds: rawBagIds, reasonId, exportDate: exportDateStr, note: rawNote } = req.body;
     const bagIds = [...new Set(rawBagIds as string[])];
-    const dateStr = typeof body.date === "string" ? body.date.slice(0, 10) : "";
-    if (dateStr && (!ISO_DATE.test(dateStr) || isNaN(new Date(dateStr).getTime()))) {
-      res.status(400).json({ message: "รูปแบบวันที่นำออกไม่ถูกต้อง" });
-      return;
-    }
-    const exportDate = dateStr ? new Date(dateStr) : new Date();
-    const note = typeof body.note === "string" && body.note.trim() ? body.note.trim() : null;
+    // Zod already validates date format via regex — just parse
+    const exportDate = exportDateStr ? new Date(exportDateStr as string) : new Date();
+    const note = typeof rawNote === "string" && rawNote.trim() ? rawNote.trim() : null;
 
     // ── ตรวจเอกสารและเหตุผลก่อนตรวจ PIN (คำขอที่ผิดไม่ควรนับเป็น PIN ผิด) ──
     const [docBefore, reason] = await Promise.all([
@@ -498,7 +494,7 @@ router.post("/documents/:id/export", validateBody(extExportBagsBody), async (req
       return;
     }
 
-    const result = await verifyPin(req.user!.id, String(body.pin ?? ""));
+    const result = await verifyPin(req.user!.id, String(req.body.pin ?? ""));
     if (!result.ok) {
       res.status(401).json({ message: "PIN ไม่ถูกต้อง", ...result });
       return;
