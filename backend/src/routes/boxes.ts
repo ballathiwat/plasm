@@ -14,6 +14,8 @@ import {
   positionLabel,
   releaseOwnLock,
 } from "../lib/rack";
+import { validateBody } from "../lib/validators/validate";
+import { createBoxBody, moveBoxBody } from "../lib/validators/boxSchemas";
 
 const router = Router();
 
@@ -377,7 +379,7 @@ router.get("/:id", async (req, res) => {
 
 // ===== POST /api/v1/boxes =====
 // backend ออกเลขกล่องเอง ไม่รับ boxLabel จาก client
-router.post("/", async (req, res) => {
+router.post("/", validateBody(createBoxBody), async (req, res) => {
   try {
     const { boxName, type, blood, zoneId, shelf, collectionDate, units } =
       req.body;
@@ -389,15 +391,6 @@ router.post("/", async (req, res) => {
       ),
     );
     const slot = parseSlot(req.body.level, req.body.position);
-
-    if (!type || !blood || !zoneId || !shelf || !collectionDate) {
-      res.status(400).json({ message: "กรุณากรอกข้อมูลให้ครบ" });
-      return;
-    }
-    if (unitList.length === 0) {
-      res.status(400).json({ message: "กรุณาเพิ่ม Unit อย่างน้อย 1 รายการ" });
-      return;
-    }
     if (unitList.length > BOX_CAPACITY) {
       res
         .status(400)
@@ -912,15 +905,10 @@ router.get("/:id/removals", async (req, res) => {
 
 // ===== PATCH /api/v1/boxes/:id/location =====
 // แก้ไขตำแหน่งจัดเก็บ (สถานที่ + ชั้นวาง [+ ชั้น/ช่อง สำหรับห้อง -30°C])
-router.patch("/:id/location", async (req, res) => {
+router.patch("/:id/location", validateBody(moveBoxBody), async (req, res) => {
   try {
     const { zoneId } = req.body;
     const shelf = String(req.body.shelf ?? "").trim().toUpperCase();
-
-    if (!zoneId || !shelf) {
-      res.status(400).json({ message: "กรุณาระบุสถานที่และชั้นวาง" });
-      return;
-    }
     const slot = parseSlot(req.body.level, req.body.position);
 
     const updated = await prisma.$transaction(async (tx) => {

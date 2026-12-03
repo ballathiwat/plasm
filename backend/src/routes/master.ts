@@ -4,6 +4,18 @@ import { prisma } from "../lib/prisma";
 import { adminOnly } from "../middleware/auth";
 import { boxDto, zoneSelect } from "../lib/boxDto";
 import { RACK_LEVELS, purgeExpiredLocks } from "../lib/rack";
+import { validateBody, validateParams } from "../lib/validators/validate";
+import { idParams } from "../lib/validators/commonSchemas";
+import {
+  codeMasterCreateBody,
+  codeMasterUpdateBody,
+  removalReasonCreateBody,
+  removalReasonUpdateBody,
+  zoneCreateBody,
+  zoneUpdateBody,
+  shelfCreateBody,
+  shelfUpdateBody,
+} from "../lib/validators/masterSchemas";
 
 const router = Router();
 const fail = (res: any, e: unknown, tag: string) => {
@@ -38,17 +50,9 @@ function codeMaster(
   });
 
   // ในฟังก์ชัน codeMaster — แก้ POST
-  router.post(path, adminOnly, async (req, res) => {
+  router.post(path, adminOnly, validateBody(codeMasterCreateBody), async (req, res) => {
     try {
       const code = norm(req.body.code);
-      if (!code) {
-        res.status(400).json({ message: "กรุณาระบุรหัส" });
-        return;
-      }
-      if (code.length > 20) {
-        res.status(400).json({ message: "รหัสยาวเกินไป (สูงสุด 20 ตัวอักษร)" });
-        return;
-      }
 
       const dup = await db.findFirst({
         where: { code: { equals: code, mode: "insensitive" } },
@@ -75,7 +79,7 @@ function codeMaster(
   });
 
   // ในฟังก์ชัน codeMaster — แก้ PATCH
-  router.patch(`${path}/:id`, adminOnly, async (req, res) => {
+  router.patch(`${path}/:id`, adminOnly, validateBody(codeMasterUpdateBody), async (req, res) => {
     try {
       const data: Record<string, unknown> = {};
       if (req.body.name !== undefined)
@@ -113,19 +117,9 @@ router.get("/removal-reasons", async (_req, res) => {
   }
 });
 
-router.post("/removal-reasons", adminOnly, async (req, res) => {
+router.post("/removal-reasons", adminOnly, validateBody(removalReasonCreateBody), async (req, res) => {
   try {
-    const name = String(req.body.name ?? "").trim();
-    if (!name) {
-      res.status(400).json({ message: "กรุณาระบุหมายเหตุ" });
-      return;
-    }
-    if (name.length > 100) {
-      res
-        .status(400)
-        .json({ message: "หมายเหตุยาวเกินไป (สูงสุด 100 ตัวอักษร)" });
-      return;
-    }
+    const name = String(req.body.name).trim();
 
     const dup = await prisma.masterRemovalReason.findFirst({
       where: { name: { equals: name, mode: "insensitive" } },
@@ -147,21 +141,11 @@ router.post("/removal-reasons", adminOnly, async (req, res) => {
   }
 });
 
-router.patch("/removal-reasons/:id", adminOnly, async (req, res) => {
+router.patch("/removal-reasons/:id", adminOnly, validateBody(removalReasonUpdateBody), async (req, res) => {
   try {
     const data: Record<string, unknown> = {};
     if (req.body.name !== undefined) {
-      const name = String(req.body.name ?? "").trim();
-      if (!name) {
-        res.status(400).json({ message: "กรุณาระบุหมายเหตุ" });
-        return;
-      }
-      if (name.length > 100) {
-        res
-          .status(400)
-          .json({ message: "หมายเหตุยาวเกินไป (สูงสุด 100 ตัวอักษร)" });
-        return;
-      }
+      const name = String(req.body.name).trim();
       const dup = await prisma.masterRemovalReason.findFirst({
         where: {
           name: { equals: name, mode: "insensitive" },
@@ -205,13 +189,9 @@ router.get("/zones", async (_req, res) => {
   }
 });
 
-router.post("/zones", adminOnly, async (req, res) => {
+router.post("/zones", adminOnly, validateBody(zoneCreateBody), async (req, res) => {
   try {
-    const name = String(req.body.name ?? "").trim();
-    if (!name) {
-      res.status(400).json({ message: "กรุณาระบุชื่อสถานที่" });
-      return;
-    }
+    const name = String(req.body.name).trim();
 
     const dup = await prisma.masterZone.findFirst({
       where: { name: { equals: name, mode: "insensitive" } },
@@ -232,7 +212,7 @@ router.post("/zones", adminOnly, async (req, res) => {
   }
 });
 
-router.patch("/zones/:id", adminOnly, async (req, res) => {
+router.patch("/zones/:id", adminOnly, validateBody(zoneUpdateBody), async (req, res) => {
   try {
     const data: Record<string, unknown> = {};
     if (req.body.name !== undefined) data.name = String(req.body.name).trim();
@@ -258,16 +238,10 @@ router.patch("/zones/:id", adminOnly, async (req, res) => {
   }
 });
 
-router.post("/zones/:id/shelves", adminOnly, async (req, res) => {
+router.post("/zones/:id/shelves", adminOnly, validateBody(shelfCreateBody), async (req, res) => {
   try {
     const zoneId = req.params.id as string;
-    const code = String(req.body.code ?? "")
-      .trim()
-      .toUpperCase();
-    if (!code) {
-      res.status(400).json({ message: "กรุณาระบุชั้นวาง" });
-      return;
-    }
+    const code = String(req.body.code).trim().toUpperCase();
 
     const dup = await prisma.masterShelf.findUnique({
       where: { zoneId_code: { zoneId, code } },
@@ -386,7 +360,7 @@ router.get("/zones/:zoneId/racks/:shelf", async (req, res) => {
   }
 });
 
-router.patch("/shelves/:shelfId", adminOnly, async (req, res) => {
+router.patch("/shelves/:shelfId", adminOnly, validateBody(shelfUpdateBody), async (req, res) => {
   try {
     const data: Record<string, unknown> = {};
     if (req.body.active !== undefined) data.active = !!req.body.active;

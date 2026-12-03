@@ -4,6 +4,8 @@
 import { Router } from 'express'
 import { prisma } from '../lib/prisma'
 import { LOCK_TTL_MS, parseSlot, purgeExpiredLocks, HttpError } from '../lib/rack'
+import { validateBody } from '../lib/validators/validate'
+import { lockCreateBody } from '../lib/validators/lockSchemas'
 
 const router = Router()
 
@@ -11,14 +13,14 @@ const expiry = () => new Date(Date.now() + LOCK_TTL_MS)
 
 // ===== POST /api/v1/locks  { zoneId, shelf, level, position } =====
 // 200 ถ้าได้ lock หรือต่ออายุของตัวเอง · 409 { message, userName } ถ้าคนอื่นถืออยู่
-router.post('/', async (req, res) => {
+router.post('/', validateBody(lockCreateBody), async (req, res) => {
   try {
     const userId = req.user!.id
-    const zoneId = String(req.body.zoneId ?? '').trim()
-    const shelf = String(req.body.shelf ?? '').trim().toUpperCase()
+    const zoneId = String(req.body.zoneId).trim()
+    const shelf = String(req.body.shelf).trim().toUpperCase()
     const slot = parseSlot(req.body.level, req.body.position)
-    if (!zoneId || !shelf || !slot) {
-      res.status(400).json({ message: 'กรุณาระบุสถานที่ ชั้นวาง ชั้น และช่อง' })
+    if (!slot) {
+      res.status(400).json({ message: 'ชั้นหรือช่องไม่ถูกต้อง' })
       return
     }
 

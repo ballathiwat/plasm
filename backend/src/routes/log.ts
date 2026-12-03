@@ -3,23 +3,23 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma";
 import { locationKey } from "../lib/boxDto";
+import { validateQuery } from "../lib/validators/validate";
+import { logListQuery } from "../lib/validators/logSchemas";
 
 const router = Router();
 
 // ===== GET /api/v1/log =====
-router.get("/", async (req, res) => {
+router.get("/", validateQuery(logListQuery), async (req, res) => {
   try {
     const {
       action,
       blood,
       dateFrom,
       dateTo,
-      page = "1",
-      pageSize = "20",
-    } = req.query;
+    } = req.query as Record<string, string | undefined>;
 
-    const pageNum = Math.max(1, Number(page));
-    const size = Math.min(100, Math.max(1, Number(pageSize)));
+    const pageNum = Number(req.query.page) || 1;
+    const size = Number(req.query.pageSize) || 20;
 
     const where: Record<string, unknown> = {};
     if (action) where.action = (action as string).toUpperCase();

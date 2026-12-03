@@ -6,6 +6,8 @@ import { prisma } from '../lib/prisma'
 import { verifyPin } from '../lib/extPin'
 import { extDocInclude, formatExtDoc } from '../lib/extHelpers'
 import { COMMITTEE_ROLES, ROLE_LABEL, deriveDocStatus, getRoleRules, type CommitteeRole } from '../lib/extCommittee'
+import { validateBody } from '../lib/validators/validate'
+import { setCommitteeBody, committeeDecideBody, batchApproveBody } from '../lib/validators/committeeSchemas'
 
 const router = Router()
 const fail = (res: Response, e: unknown, tag: string) => { console.error(tag, e); res.status(500).json({ message: 'เกิดข้อผิดพลาด' }) }
@@ -51,7 +53,7 @@ router.get('/committee/inbox', async (req, res) => {
 })
 
 // ── กำหนดรายชื่อคณะกรรมการ (ก่อนส่ง) ──
-router.put('/documents/:id/committee', async (req, res) => {
+router.put('/documents/:id/committee', validateBody(setCommitteeBody), async (req, res) => {
   try {
     const id = String(req.params.id)
     const doc = await prisma.extDocument.findUnique({ where: { id } })
@@ -147,10 +149,9 @@ async function decide(docId: string, userId: string, decision: 'approve' | 'reje
   })
 }
 
-router.post('/documents/:id/committee/decide', async (req, res) => {
+router.post('/documents/:id/committee/decide', validateBody(committeeDecideBody), async (req, res) => {
   try {
-    const { decision, reason, pin } = req.body ?? {}
-    if (!['approve', 'reject'].includes(decision)) { res.status(400).json({ message: 'decision ไม่ถูกต้อง' }); return }
+    const { decision, reason, pin } = req.body
     if (decision === 'reject' && !String(reason ?? '').trim()) { res.status(400).json({ message: 'กรุณาระบุเหตุผลที่ไม่อนุมัติ' }); return }
     const pr = await verifyPin(req.user!.id, String(pin ?? ''))
     if (!pr.ok) { pinFail(res, pr); return }
@@ -160,10 +161,10 @@ router.post('/documents/:id/committee/decide', async (req, res) => {
   } catch (e) { fail(res, e, 'POST /ext/documents/:id/committee/decide') }
 })
 
-router.post('/committee/batch-approve', async (req, res) => {
+router.post('/committee/batch-approve', validateBody(batchApproveBody), async (req, res) => {
   try {
-    const ids: string[] = Array.isArray(req.body?.ids) ? req.body.ids : []
-    const pr = await verifyPin(req.user!.id, String(req.body?.pin ?? ''))
+    const { ids, pin } = req.body
+    const pr = await verifyPin(req.user!.id, pin)
     if (!pr.ok) { pinFail(res, pr); return }
     let count = 0
     for (const id of ids) if ((await decide(id, req.user!.id, 'approve')).ok) count++

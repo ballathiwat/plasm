@@ -3,6 +3,8 @@ import { Router } from 'express'
 import { prisma } from '../lib/prisma'
 import { ROLE_LABEL, type CommitteeRole } from '../lib/extCommittee'
 import { buildMinStockStatus, sortByCritical, alertDetail, cellKey, NOTI_PREFIX } from '../lib/minStock'
+import { validateBody } from '../lib/validators/validate'
+import { readNotificationsBody } from '../lib/validators/notificationSchemas'
 
 const router = Router()
 const READ_CAP = 300
@@ -112,7 +114,7 @@ router.get('/', async (req, res) => {
 })
 
 // POST /api/v1/notifications/read  { ids?: string[] } — action items หายไปเองเมื่อดำเนินการแล้ว
-router.post('/read', async (req, res) => {
+router.post('/read', validateBody(readNotificationsBody), async (req, res) => {
   try {
     const uid = req.user!.id
     let ids: string[] = Array.isArray(req.body?.ids) ? req.body.ids.map(String) : (await build(uid)).filter((n) => n.group === 'info').map((n) => n.id)

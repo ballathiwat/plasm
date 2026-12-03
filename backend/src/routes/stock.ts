@@ -4,6 +4,8 @@ import { Router } from "express";
 import { prisma } from "../lib/prisma";
 import { adminOnly } from "../middleware/auth";
 import { buildMinStockStatus, loadActiveMasters, cellKey } from "../lib/minStock";
+import { validateQuery, validateBody } from "../lib/validators/validate";
+import { stockDailyQuery, stockReportQuery, minStockBody } from "../lib/validators/stockSchemas";
 
 const router = Router();
 
@@ -76,9 +78,9 @@ router.get("/summary", async (_req, res) => {
 
 // ===== GET /api/v1/stock/daily?days=7 =====
 // จำนวน unit ที่นำเข้า/นำออก แยกหมู่เลือด รายวัน (เวลาไทย)
-router.get("/daily", async (req, res) => {
+router.get("/daily", validateQuery(stockDailyQuery), async (req, res) => {
   try {
-    const days = Math.min(Number(req.query.days) || 7, 30);
+    const days = Number(req.query.days) || 7;
     const DAY_MS = 86400000;
     const bkk = (d: Date) =>
       d.toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }); // YYYY-MM-DD
@@ -137,7 +139,7 @@ router.get("/daily", async (req, res) => {
 // ===== GET /api/v1/stock/report =====
 // ?date=2026-10-22              → วันเดียว
 // ?from=2026-10-15&to=2026-10-20  → ช่วงวัน
-router.get("/report", async (req, res) => {
+router.get("/report", validateQuery(stockReportQuery), async (req, res) => {
   try {
     const { date, from, to } = req.query as Record<string, string | undefined>;
 
@@ -310,13 +312,9 @@ router.get("/min-stock/status", async (_req, res) => {
 // ===== PUT /api/v1/stock/min-stock =====
 // body { items: [{ type, group, minUnits: int >= 0 | null }] } — ADMIN เท่านั้น
 // ส่งเฉพาะช่องที่แก้ก็ได้; ช่องที่ไม่ได้ส่งมาคงค่าเดิม
-router.put("/min-stock", adminOnly, async (req, res) => {
+router.put("/min-stock", adminOnly, validateBody(minStockBody), async (req, res) => {
   try {
-    const raw: unknown = req.body?.items;
-    if (!Array.isArray(raw) || raw.length === 0 || raw.length > 2000) {
-      res.status(400).json({ message: "รูปแบบข้อมูลไม่ถูกต้อง: items" });
-      return;
-    }
+    const raw = req.body.items;
 
     const { types, groups } = await loadActiveMasters();
     const typeId = new Map(types.map((t) => [t.code, t.id]));

@@ -1,6 +1,8 @@
 // src/routes/reports.ts
 import { Router } from "express";
 import { prisma } from "../lib/prisma";
+import { validateQuery } from "../lib/validators/validate";
+import { movementsQuery } from "../lib/validators/reportSchemas";
 
 const router = Router();
 
@@ -36,20 +38,14 @@ const baseGroup = (k: string) =>
   /^AB/i.test(k) ? "AB" : /^[ABO]/i.test(k) ? k[0].toUpperCase() : k;
 
 // ===== GET /api/v1/reports/movements =====
-router.get("/movements", async (req, res) => {
+router.get("/movements", validateQuery(movementsQuery), async (req, res) => {
   try {
-    const {
-      from: fromStr,
-      to: toStr,
-      types: typesStr,
-      blood,
-    } = req.query as Record<string, string | undefined>;
+    const fromStr = req.query.from as string;
+    const toStr = req.query.to as string;
+    const typesStr = req.query.types as string | undefined;
+    const blood = req.query.blood as string | undefined;
 
     // --- Validate dates ---
-    if (!fromStr || !toStr) {
-      res.status(400).json({ message: "กรุณาเลือกวันที่ให้ครบ" });
-      return;
-    }
     const fromDate = parseDate(fromStr);
     const toDate = parseDate(toStr);
     if (!fromDate || !toDate) {

@@ -13,6 +13,8 @@ import {
 } from "../middleware/auth";
 import { validatePassword } from "../lib/passwordValidation";
 import rateLimit from 'express-rate-limit'
+import { validateBody } from '../lib/validators/validate'
+import { loginSchema, changePasswordSchema } from '../lib/validators/authSchemas'
 
 
 const router = Router();
@@ -22,14 +24,9 @@ const router = Router();
    })
 
 // ===== POST /api/v1/auth/login =====
-router.post('/login', loginLimiter, async (req, res) => {
+router.post('/login', loginLimiter, validateBody(loginSchema), async (req, res) => {
   try {
     const { username, password } = req.body;
-
-    if (!username || !password) {
-      res.status(400).json({ message: "กรุณากรอกชื่อผู้ใช้และรหัสผ่าน" });
-      return;
-    }
 
     const user = await prisma.user.findUnique({ where: { username } });
 
@@ -71,15 +68,10 @@ router.post('/logout', (_req, res) => {
 })
 // ===== PATCH /api/v1/auth/change-password =====
 // User เปลี่ยน password ของตัวเอง (ต้อง login แล้ว)
-router.patch("/change-password", authGuard, async (req, res) => {
+router.patch("/change-password", authGuard, validateBody(changePasswordSchema), async (req, res) => {
   try {
     const userId = req.user!.id;
     const { currentPassword, newPassword } = req.body;
-
-    if (!currentPassword || !newPassword) {
-      res.status(400).json({ message: "กรุณากรอกรหัสผ่านเดิมและรหัสผ่านใหม่" });
-      return;
-    }
 
     // Validate new password
     const pwError = validatePassword(newPassword);

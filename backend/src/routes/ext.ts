@@ -26,6 +26,17 @@ import multer from "multer";
 import type { Request, Response, NextFunction } from "express";
 import path from "path";
 import fs from "fs";
+import { validateBody, validateQuery, validateParams } from "../lib/validators/validate";
+import {
+  extIdParams,
+  extListQuery,
+  extNextBoxLabelQuery,
+  extBagCheckQuery,
+  extPinSetupBody,
+  extPinVerifyBody,
+  extReorderBody,
+  extExportBagsBody,
+} from "../lib/validators/extSchemas";
 
 const router = Router();
 const fail = (res: any, e: unknown, tag: string) => {
@@ -43,7 +54,7 @@ const fail = (res: any, e: unknown, tag: string) => {
 // ═════════════════════════════════════════════
 
 // GET /documents — list with pagination + filter
-router.get("/documents", async (req, res) => {
+router.get("/documents", validateQuery(extListQuery), async (req, res) => {
   try {
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
@@ -94,15 +105,10 @@ router.get("/documents", async (req, res) => {
 });
 
 // ===== GET /api/v1/ext/next-box-label?plasmaType=&bloodGroup= =====
-router.get("/next-box-label", async (req, res) => {
+router.get("/next-box-label", validateQuery(extNextBoxLabelQuery), async (req, res) => {
   try {
-    const plasmaType = String(req.query.plasmaType ?? "").trim();
-    const bloodGroup = String(req.query.bloodGroup ?? "").trim();
-
-    if (!plasmaType || !bloodGroup) {
-      res.status(400).json({ message: "กรุณาระบุชนิดพลาสมาและหมู่เลือด" });
-      return;
-    }
+    const plasmaType = String(req.query.plasmaType).trim();
+    const bloodGroup = String(req.query.bloodGroup).trim();
 
     // --- auto-generate boxLabel ---
     const year = new Date(
@@ -129,15 +135,9 @@ router.get("/next-box-label", async (req, res) => {
 });
 
 // GET /bags/check?bagNumber=XXX — เช็คเลขถุงซ้ำในระบบ
-router.get("/bags/check", async (req, res) => {
+router.get("/bags/check", validateQuery(extBagCheckQuery), async (req, res) => {
   try {
-    const bagNumber = String(req.query.bagNumber ?? "")
-      .trim()
-      .toUpperCase();
-    if (!bagNumber) {
-      res.status(400).json({ message: "กรุณาระบุเลขถุงเลือด" });
-      return;
-    }
+    const bagNumber = String(req.query.bagNumber).trim().toUpperCase();
     const excludeDocId = req.query.excludeDocId
       ? String(req.query.excludeDocId)
       : undefined;
@@ -467,30 +467,11 @@ router.delete("/documents/:id", async (req, res) => {
 const EXPORT_MAX_BAGS = 500;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-router.post("/documents/:id/export", async (req, res) => {
+router.post("/documents/:id/export", validateBody(extExportBagsBody), async (req, res) => {
   try {
     const id = String(req.params.id);
-    const body = (req.body ?? {}) as Record<string, unknown>;
-
-    // ── validate input ──
-    const rawIds = body.bagIds;
-    if (
-      !Array.isArray(rawIds) ||
-      rawIds.length === 0 ||
-      rawIds.length > EXPORT_MAX_BAGS ||
-      !rawIds.every((x) => typeof x === "string" && x.length > 0)
-    ) {
-      res.status(400).json({
-        message: `กรุณาเลือกถุงเลือดอย่างน้อย 1 ถุง (สูงสุด ${EXPORT_MAX_BAGS} ถุงต่อครั้ง)`,
-      });
-      return;
-    }
-    const bagIds = [...new Set(rawIds as string[])];
-    const reasonId = typeof body.reasonId === "string" ? body.reasonId : "";
-    if (!reasonId) {
-      res.status(400).json({ message: "กรุณาเลือกเหตุผลการนำออก" });
-      return;
-    }
+    const { bagIds: rawBagIds, reasonId, exportDate, note } = req.body;
+    const bagIds = [...new Set(rawBagIds as string[])];
     const dateStr = typeof body.date === "string" ? body.date.slice(0, 10) : "";
     if (dateStr && (!ISO_DATE.test(dateStr) || isNaN(new Date(dateStr).getTime()))) {
       res.status(400).json({ message: "รูปแบบวันที่นำออกไม่ถูกต้อง" });
@@ -984,21 +965,9 @@ function masterCrud(
     }
   });
 
-  router.patch(`${path}/reorder`, adminOnly, async (req: any, res: any) => {
+  router.patch(`${path}/reorder`, adminOnly, validateBody(extReorderBody), async (req: any, res: any) => {
     try {
       const { ids } = req.body;
-      if (!Array.isArray(ids)) {
-        res.status(400).json({ message: "ids ต้องเป็น array" });
-        return;
-      }
-      if (ids.length === 0 || ids.length > 200) {
-        res.status(400).json({ message: "จำนวน ids ไม่ถูกต้อง" });
-        return;
-      }
-      if (!ids.every((id: unknown) => typeof id === "string" && id.length > 0)) {
-        res.status(400).json({ message: "ids แต่ละตัวต้องเป็น string" });
-        return;
-      }
       for (let i = 0; i < ids.length; i++) {
         await db.update({ where: { id: ids[i] }, data: { sort: i } });
       }
@@ -1029,13 +998,9 @@ router.get("/pin/status", async (req, res) => {
   }
 });
 
-router.post("/pin/setup", async (req, res) => {
+router.post("/pin/setup", validateBody(extPinSetupBody), async (req, res) => {
   try {
     const { password, pin } = req.body;
-    if (!password || !pin || pin.length !== 6) {
-      res.status(400).json({ message: "กรุณากรอกรหัสผ่านและ PIN 6 หลัก" });
-      return;
-    }
 
     const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
     if (!user) {
@@ -1061,7 +1026,7 @@ router.post("/pin/setup", async (req, res) => {
   }
 });
 
-router.post("/pin/verify", async (req, res) => {
+router.post("/pin/verify", validateBody(extPinVerifyBody), async (req, res) => {
   try {
     const result = await verifyPin(req.user!.id, req.body.pin);
     res.json(result);

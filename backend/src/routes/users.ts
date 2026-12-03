@@ -7,6 +7,8 @@ import bcrypt from 'bcryptjs'
 import { prisma } from '../lib/prisma'
 import { adminOnly } from '../middleware/auth'
 import { validatePassword } from '../lib/passwordValidation'
+import { validateBody } from '../lib/validators/validate'
+import { createUserSchema, updateUserSchema } from '../lib/validators/userSchemas'
 
 const router = Router()
 
@@ -37,14 +39,9 @@ router.get('/', adminOnly, async (_req, res) => {
 })
 
 // ===== POST /api/v1/users =====
-router.post('/', adminOnly, async (req, res) => {
+router.post('/', adminOnly, validateBody(createUserSchema), async (req, res) => {
   try {
     const { username, password, name, role } = req.body
-
-    if (!username || !password || !name) {
-      res.status(400).json({ message: 'กรุณากรอกข้อมูลให้ครบ' })
-      return
-    }
 
     // Validate password
     const pwError = validatePassword(password)
@@ -83,7 +80,7 @@ router.post('/', adminOnly, async (req, res) => {
 })
 
 // ===== PATCH /api/v1/users/:id =====
-router.patch('/:id', adminOnly, async (req, res) => {
+router.patch('/:id', adminOnly, validateBody(updateUserSchema), async (req, res) => {
   try {
     const id = req.params.id as string
     const { name, role, active, password } = req.body
