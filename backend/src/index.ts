@@ -8,6 +8,7 @@ import helmet from 'helmet'
 import rateLimit from 'express-rate-limit'
 import { authGuard } from './middleware/auth'
 import cookieParser from 'cookie-parser'
+import { prisma } from './lib/prisma'
 
 // Routes
 import authRoutes from './routes/auth'
@@ -85,7 +86,15 @@ app.use('/api/v1/ext', authGuard, extRoutes)
   // /uploads ไม่เปิดสาธารณะแล้ว — ไฟล์แนบ ext เปิดผ่าน GET /api/v1/ext/attachments/:id/file
 
 // ===== Start =====
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
   console.log(`🚀 BLIS backend running at http://localhost:${PORT}`)
   console.log(`📋 API base: http://localhost:${PORT}/api/v1`)
+
+  // Warm up Prisma connection pool — ป้องกัน login ครั้งแรก timeout
+  try {
+    await prisma.$connect()
+    console.log('✅ Database connected')
+  } catch (err) {
+    console.error('❌ Database connection failed:', err)
+  }
 })
