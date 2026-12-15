@@ -115,10 +115,11 @@ export default function useWithdraw() {
   const dismissToast = () => setToast(null)
 
   // ── Filtered boxes ──
+  // ค้นหาแบบตรงตัว (exact match) — ยิงบาร์โค้ด FFP_A_2026_00001 ต้องไม่ติด IFFP_A_2026_00001 มาด้วย
   const filteredBoxes = boxes.filter((b) => {
-    if (!searchQuery) return true
-    const q = searchQuery.toLowerCase()
-    return b.boxLabel.toLowerCase().includes(q) || b.units.some((u) => u.toLowerCase().includes(q))
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return true
+    return b.boxLabel.toLowerCase() === q || b.units.some((u) => u.toLowerCase() === q)
   })
 
   return {

@@ -63,7 +63,7 @@ export default function WithdrawBoxList({
       <div style={{ display: "flex", gap: 8, marginBottom: 12, alignItems: "flex-start" }}>
         <div style={{ flex: 1 }}>
           <FormInput
-            placeholder="ค้นหากล่อง หรือ unit..."
+            placeholder="สแกน/พิมพ์เลขกล่อง หรือ unit ให้ครบ"
             value={searchQuery}
             onChange={onSearchChange}
             icon={<Search size={14} />}
