@@ -175,6 +175,20 @@ export interface MoveBoxPayload {
   position?: number
 }
 
+/** PATCH /boxes/:id/blood (ADMIN) */
+export interface CorrectBloodPayload {
+  /** หมู่เดิมที่เห็นบนหน้าจอ — backend ใช้ตรวจว่ามีคนแก้ไปก่อนหรือไม่ */
+  fromBlood: string
+  blood: string
+  reason: string
+}
+export interface CorrectBloodResult {
+  id: string
+  blood: string
+  oldLabel: string
+  boxLabel: string
+}
+
 /** กล่องที่วางอยู่ในช่องของ rack: level → position → กล่อง */
 export interface RackSlotBox {
   boxId: string

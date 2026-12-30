@@ -14,8 +14,10 @@ import {
   positionLabel,
   releaseOwnLock,
 } from "../lib/rack";
+import { formatLabel, nextBoxNo } from "../lib/boxLabel";
+import { adminOnly } from "../middleware/auth";
 import { validateBody } from "../lib/validators/validate";
-import { createBoxBody, moveBoxBody } from "../lib/validators/boxSchemas";
+import { correctBloodBody, createBoxBody, moveBoxBody } from "../lib/validators/boxSchemas";
 
 const router = Router();
 
@@ -39,9 +41,6 @@ const bkkYear = () =>
       .toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" })
       .slice(0, 4),
   );
-
-const formatLabel = (type: string, blood: string, year: number, no: number) =>
-  `${type}_${blood}_${year}_${String(no).padStart(5, "0")}`;
 
 // ---- ตัวกรองของหน้ารายการกล่อง (ใช้ร่วมกันระหว่าง GET /boxes และ GET /boxes/summary) ----
 type BoxState = "STORED" | "PARTIAL" | "EMPTY";
@@ -94,6 +93,8 @@ const listFilters = (query: Record<string, unknown>): Prisma.BoxWhereInput[] => 
         { boxLabel: { contains: q, mode: "insensitive" } },
         { boxName: { contains: q, mode: "insensitive" } },
         { units: { some: { unitNumber: { contains: q, mode: "insensitive" } } } },
+        // เลขกล่องเดิมก่อนแก้หมู่เลือด (ฉลากเก่ายังอาจติดอยู่)
+        { bloodCorrections: { some: { oldLabel: { contains: q, mode: "insensitive" } } } },
       ],
     });
   }
@@ -263,17 +264,7 @@ router.get("/next-label", async (req, res) => {
 
     const year = bkkYear();
 
-    // หาเลขสูงสุดจาก box จริง (รวม WITHDRAWN) — ถ้าลบกล่องท้ายๆ ออก เลขจะรันต่อจากกล่องที่เหลือ
-    const maxBox = await prisma.box.findFirst({
-      where: { type: pt.code, blood: bt.code, year },
-      orderBy: { boxLabel: "desc" },
-      select: { boxLabel: true },
-    });
-    const maxExisting = maxBox
-      ? parseInt(maxBox.boxLabel.replace(/.*[_\-]/, ""), 10) || 0
-      : 0;
-
-    const nextNo = maxExisting + 1;
+    const nextNo = await nextBoxNo(prisma, pt.code, bt.code, year);
 
     res.json({
       label: formatLabel(pt.code, bt.code, year, nextNo),
@@ -458,19 +449,9 @@ router.post("/", validateBody(createBoxBody), async (req, res) => {
       // เพิ่มเลขแบบ atomic ภายใน transaction
       const year = bkkYear();
 
-      // หาเลขกล่องสูงสุดที่มีอยู่จริงใน DB (รวม WITHDRAWN)
-      const maxBox = await tx.box.findFirst({
-        where: { type: pt.code, blood: bt.code, year },
-        orderBy: { boxLabel: "desc" },
-        select: { boxLabel: true },
-      });
-      const maxExisting = maxBox
-        ? parseInt(maxBox.boxLabel.replace(/.*[_\-]/, ""), 10) || 0
-        : 0;
-
       // รันเลขต่อจากกล่องที่มีอยู่จริง (ไม่ใช้ counter เดิม เพื่อให้ลบกล่องท้ายๆ แล้วเลขย้อนกลับได้)
       // counter ยังอัปเดตไว้เป็นข้อมูลอ้างอิง; ถ้ามีคนสร้างพร้อมกัน boxLabel @unique จะกันเลขซ้ำ
-      const newNo = maxExisting + 1;
+      const newNo = await nextBoxNo(tx, pt.code, bt.code, year);
 
       await tx.boxCounter.upsert({
         where: {
@@ -900,6 +881,98 @@ router.get("/:id/removals", async (req, res) => {
   } catch (error) {
     console.error("GET /boxes/:id/removals error:", error);
     res.status(500).json({ message: "เกิดข้อผิดพลาด" });
+  }
+});
+
+// ===== PATCH /api/v1/boxes/:id/blood =====
+// แก้หมู่เลือดของกล่องที่บันทึกผิด (ADMIN) — ได้ทั้งกล่องที่เก็บอยู่และนำออกแล้ว
+// ออกเลขกล่องใหม่ตามหมู่ใหม่เสมอ · log เดิมไม่ถูกแก้ · เลขเดิมเก็บใน box_blood_corrections
+router.patch("/:id/blood", adminOnly, validateBody(correctBloodBody), async (req, res) => {
+  try {
+    const { fromBlood, blood, reason } = req.body as {
+      fromBlood: string;
+      blood: string;
+      reason: string;
+    };
+
+    const result = await prisma.$transaction(async (tx) => {
+      const box = await tx.box.findUnique({
+        where: { id: String(req.params.id) },
+        include: { _count: { select: { units: true } } },
+      });
+      if (!box) throw new HttpError(404, "ไม่พบกล่อง");
+      if (box.blood !== fromBlood) {
+        throw new HttpError(409, `กล่องนี้ถูกแก้เป็นหมู่ ${box.blood} แล้ว กรุณาโหลดรายการใหม่`);
+      }
+      if (blood === box.blood) {
+        throw new HttpError(400, `กล่องนี้เป็นหมู่ ${blood} อยู่แล้ว`);
+      }
+
+      const bt = await tx.masterBloodType.findFirst({ where: { code: blood, active: true } });
+      if (!bt) throw new HttpError(400, "ไม่พบหมู่เลือด หรือถูกปิดใช้งาน");
+
+      // กล่องที่นำออกแล้วไม่ได้ครองช่องแล้ว จึงตรวจล็อกเฉพาะกล่องที่ยังเก็บอยู่
+      if (box.status === "STORED" && box.level != null && box.position != null) {
+        await assertNotLockedByOther(
+          tx,
+          { zoneId: box.zoneId, shelf: box.shelf, level: box.level, position: box.position },
+          req.user?.id,
+        );
+      }
+
+      // ใช้ปีเดิมของกล่อง
+      const no = await nextBoxNo(tx, box.type, bt.code, box.year);
+      const newLabel = formatLabel(box.type, bt.code, box.year, no);
+
+      // เงื่อนไข blood เดิม กันสองคนแก้พร้อมกัน
+      const { count } = await tx.box.updateMany({
+        where: { id: box.id, blood: box.blood },
+        data: { blood: bt.code, bloodTypeId: bt.id, boxLabel: newLabel },
+      });
+      if (count === 0) throw new HttpError(409, "กล่องนี้เพิ่งถูกแก้ไข กรุณาโหลดรายการใหม่");
+
+      await tx.boxCounter.upsert({
+        where: {
+          plasmaTypeId_bloodTypeId_year: {
+            plasmaTypeId: box.plasmaTypeId,
+            bloodTypeId: bt.id,
+            year: box.year,
+          },
+        },
+        create: { plasmaTypeId: box.plasmaTypeId, bloodTypeId: bt.id, year: box.year, lastNo: no },
+        update: { lastNo: no },
+      });
+      await tx.boxBloodCorrection.create({
+        data: {
+          boxId: box.id,
+          fromBlood: box.blood,
+          toBlood: bt.code,
+          oldLabel: box.boxLabel,
+          newLabel,
+          reason,
+          userId: req.user?.id,
+        },
+      });
+      await tx.logEntry.create({
+        data: {
+          action: "EDIT",
+          boxId: box.id,
+          detail: `แก้หมู่เลือด ${box.blood} → ${bt.code} · ${box.boxLabel} → ${newLabel} · เหตุผล: ${reason}`,
+          unitCount: box._count.units,
+          userId: req.user?.id,
+        },
+      });
+
+      return { id: box.id, blood: bt.code, oldLabel: box.boxLabel, boxLabel: newLabel };
+    });
+
+    res.json(result);
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      res.status(409).json({ message: "มีคนสร้างกล่องพร้อมกัน ทำให้เลขกล่องซ้ำ กรุณาลองอีกครั้ง" });
+      return;
+    }
+    sendHttpError(res, error, "PATCH /boxes/:id/blood error:");
   }
 });
 

@@ -3,7 +3,7 @@
 //  รายละเอียดกล่อง: ข้อมูลกล่อง + รายการ units
 // ============================================================
 
-import { Pencil } from 'lucide-react'
+import { Droplet, Pencil } from 'lucide-react'
 import Modal from '../../../components/common/Modal'
 import Button from '../../../components/common/Button'
 import StatusBadge from '../../../components/shared/StatusBadge'
@@ -18,9 +18,11 @@ interface Props {
   onPrint?: (box: StorageListItem) => void
   onEdit: (box: StorageListItem) => void
   onMove: (box: StorageListItem) => void
+  /** แก้หมู่เลือด — ส่งมาเฉพาะ ADMIN */
+  onBlood?: (box: StorageListItem) => void
 }
 
-export default function StorageDetailModal({ box, onClose, onEdit, onMove }: Props) {
+export default function StorageDetailModal({ box, onClose, onEdit, onMove, onBlood }: Props) {
   const hasUnits = box.storedCount > 0
   const withdrawn = box.unitCount - box.storedCount
 
@@ -33,6 +35,7 @@ export default function StorageDetailModal({ box, onClose, onEdit, onMove }: Pro
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>ปิด</Button>
+          {onBlood && <Button variant="outline" icon={<Droplet size={14} />} onClick={() => onBlood(box)}>แก้หมู่เลือด</Button>}
           {hasUnits && <Button variant="outline" icon={<Pencil size={14} />} onClick={() => onEdit(box)}>แก้ไข units</Button>}
         </>
       }

@@ -35,6 +35,7 @@ model User {
   extAttachments ExtAttachment[]
   logs         LogEntry[]
   unitRemovals UnitRemoval[]
+  bloodCorrections BoxBloodCorrection[]
   slotLocks    SlotLock[]
   minStockUpdates   MinStock[]
   stockAlertAcks    StockAlert[]
@@ -89,6 +90,26 @@ model UnitRemoval {
   @@index([unitNumber])
   @@index([boxId])
   @@map("unit_removals")
+}
+
+// ===== ประวัติการแก้หมู่เลือดของกล่อง =====
+// oldLabel = เลขที่เลิกใช้ ห้ามออกซ้ำให้กล่องอื่น (ดู lib/boxLabel.ts)
+model BoxBloodCorrection {
+  id        String   @id @default(cuid())
+  boxId     String   @map("box_id")
+  fromBlood String   @map("from_blood")
+  toBlood   String   @map("to_blood")
+  oldLabel  String   @unique @map("old_label")
+  newLabel  String   @map("new_label")
+  reason    String
+  userId    String?  @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  box  Box   @relation(fields: [boxId], references: [id])
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([boxId])
+  @@map("box_blood_corrections")
 }
 
 // ===== ประวัติการทำงาน =====
@@ -272,6 +293,7 @@ model Box {
   units      Unit[]
   logs       LogEntry[]
   removals   UnitRemoval[]
+  bloodCorrections BoxBloodCorrection[]
 
   @@index([blood, status])
   @@index([bloodTypeId, status])
