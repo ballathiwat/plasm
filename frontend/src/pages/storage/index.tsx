@@ -17,6 +17,7 @@ import StorageTable from './components/StorageTable'
 import StorageDetailModal from './components/StorageDetailModal'
 import StorageEditUnitsModal from './components/StorageEditUnitsModal'
 import StorageMoveModal from './components/StorageMoveModal'
+import StorageBloodModal from './components/StorageBloodModal'
 import ExtLoadingSkeleton from '../ExtBlood/components/ExtLoadingSkeleton'
 import '../../assets/styles/ext-blood.css'
 import '../../assets/styles/ext-committee.css'
@@ -111,6 +112,7 @@ const StoragePage = () => {
           onPrint={h.handlePrint}
           onEdit={h.openEdit}
           onMove={h.openMove}
+          onBlood={h.isAdmin ? h.openBlood : undefined}
         />
       )}
 
@@ -121,6 +123,7 @@ const StoragePage = () => {
           onPrint={h.handlePrint}
           onEdit={h.openEdit}
           onMove={h.openMove}
+          onBlood={h.isAdmin ? h.openBlood : undefined}
         />
       )}
       {h.editBox && (
@@ -139,6 +142,14 @@ const StoragePage = () => {
           onLoadRack={storageService.getRackSlots}
           onMove={h.handleMove}
           onClose={() => h.setMoveBox(null)}
+        />
+      )}
+      {h.bloodBox && (
+        <StorageBloodModal
+          box={h.bloodBox}
+          bloodTypes={h.master.bloodTypes}
+          onSave={h.handleCorrectBlood}
+          onClose={() => h.setBloodBox(null)}
         />
       )}
     </div>

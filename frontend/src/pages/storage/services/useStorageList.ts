@@ -12,6 +12,7 @@ import type {
 import type { ToastState } from '../../../components/common/Toast'
 import type { BarcodeLabelData } from '../components/BarcodeLabel'
 import type { ApiError } from '../../../helpers/http/types'
+import { useAuth } from '../../../Routes/AuthProtected'
 import { positionLabel } from '../../../helpers/rack'
 
 export const STORAGE_PAGE_SIZE = 20
@@ -32,6 +33,8 @@ export interface StorageListMaster {
 }
 
 export default function useStorageList() {
+  const { user } = useAuth()
+  const isAdmin = user.role === 'ADMIN'
   const [tab, setTabState] = useState<StorageTab>('ALL')
   const [filter, setFilterState] = useState<StorageListFilter>({})
   const [searchInput, setSearchInput] = useState('')
@@ -55,6 +58,7 @@ export default function useStorageList() {
   const [detailBox, setDetailBox] = useState<StorageListItem | null>(null)
   const [editBox, setEditBox] = useState<StorageListItem | null>(null)
   const [moveBox, setMoveBox] = useState<StorageListItem | null>(null)
+  const [bloodBox, setBloodBox] = useState<StorageListItem | null>(null)
 
   // ── ค้นหา: debounce 300ms แล้วค่อยส่งเป็นตัวกรอง ──
   useEffect(() => {
@@ -168,6 +172,11 @@ export default function useStorageList() {
     setMoveBox(box)
   }, [])
 
+  const openBlood = useCallback((box: StorageListItem) => {
+    setDetailBox(null)
+    setBloodBox(box)
+  }, [])
+
   /** บันทึกการแก้ไข units — คืน null เมื่อสำเร็จ / ข้อความ error (modal แสดงและไม่ปิด) */
   const handleSaveUnits = useCallback(async (
     box: StorageListItem,
@@ -210,6 +219,24 @@ export default function useStorageList() {
     }
   }, [load])
 
+  /** แก้หมู่เลือด — คืน null เมื่อสำเร็จ / ข้อความ error · กล่องที่ยังเก็บอยู่เปิดฉลากใหม่ให้พิมพ์ทันที */
+  const handleCorrectBlood = useCallback(async (
+    box: StorageListItem,
+    blood: string,
+    reason: string,
+  ): Promise<string | null> => {
+    try {
+      const r = await storageService.correctBlood(box.id, { fromBlood: box.blood, blood, reason })
+      setToast({ type: 'success', msg: `แก้หมู่ ${box.blood} → ${r.blood} แล้ว — เลขกล่องใหม่ ${r.boxLabel}` })
+      setBloodBox(null)
+      if (box.storedCount > 0) handlePrint({ ...box, blood: r.blood, boxLabel: r.boxLabel })
+      load()
+      return null
+    } catch (err) {
+      return errorMessage(err, 'แก้หมู่เลือดไม่สำเร็จ')
+    }
+  }, [load, handlePrint])
+
   return {
     // รายการ
     items, total, totalPages, page, loading, error,
@@ -221,10 +248,10 @@ export default function useStorageList() {
     master, activeZones, removalReasons,
     // modal
     detailBox, setDetailBox, editBox, setEditBox, moveBox, setMoveBox,
-    openEdit, openMove,
+    openEdit, openMove, isAdmin, bloodBox, setBloodBox, openBlood,
     // actions
     printData, handlePrint, closePrint: () => setPrintData(null),
-    handleSaveUnits, handleMove,
+    handleSaveUnits, handleMove, handleCorrectBlood,
     toast, dismissToast: () => setToast(null),
   }
 }

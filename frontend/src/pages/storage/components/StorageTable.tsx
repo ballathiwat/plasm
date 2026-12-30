@@ -3,7 +3,7 @@
 //  ตารางรายการกล่อง + pagination
 // ============================================================
 
-import { ChevronLeft, ChevronRight, Eye, MapPin, Pencil, Printer } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Droplet, Eye, MapPin, Pencil, Printer } from 'lucide-react'
 import Button from '../../../components/common/Button'
 import StatusBadge from '../../../components/shared/StatusBadge'
 import ExtRowMenu, { type RowMenuItem } from '../../ExtBlood/components/ExtRowMenu'
@@ -17,6 +17,8 @@ interface RowHandlers {
   onPrint: (box: StorageListItem) => void
   onEdit: (box: StorageListItem) => void
   onMove: (box: StorageListItem) => void
+  /** แก้หมู่เลือด — ส่งมาเฉพาะ ADMIN */
+  onBlood?: (box: StorageListItem) => void
 }
 
 interface Props extends RowHandlers {
@@ -40,7 +42,7 @@ function StockBar({ box }: { box: StorageListItem }) {
   )
 }
 
-function RowActions({ box, onDetail, onPrint, onEdit, onMove }: RowHandlers & { box: StorageListItem }) {
+function RowActions({ box, onDetail, onPrint, onEdit, onMove, onBlood }: RowHandlers & { box: StorageListItem }) {
   const hasUnits = box.storedCount > 0
   const more: RowMenuItem[] = hasUnits
     ? [
@@ -49,6 +51,7 @@ function RowActions({ box, onDetail, onPrint, onEdit, onMove }: RowHandlers & { 
         { icon: <MapPin size={15} />, label: 'ย้ายตำแหน่ง', onClick: () => onMove(box) },
       ]
     : [{ icon: <Printer size={15} />, label: 'พิมพ์ฉลาก', onClick: () => onPrint(box) }]
+  if (onBlood) more.push({ icon: <Droplet size={15} />, label: 'แก้หมู่เลือด', onClick: () => onBlood(box) })
 
   return (
     <div className="sto-actions">

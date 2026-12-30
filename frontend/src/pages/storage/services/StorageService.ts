@@ -4,7 +4,7 @@
 
 import apiAdapter from '../../../helpers/http/apiAdapter'
 import {
-  GET_BOXES, GET_BOX_SUMMARY, POST_BOX, GET_UNIT_CHECK, MASTER_REMOVAL_REASONS, GET_RACK,
+  GET_BOXES, GET_BOX_SUMMARY, PATCH_BOX_BLOOD, POST_BOX, GET_UNIT_CHECK, MASTER_REMOVAL_REASONS, GET_RACK,
   MASTER_PLASMA_TYPES, MASTER_BLOOD_TYPES, MASTER_ZONES,
 } from '../../../helpers/url_helper'
 import type {
@@ -12,7 +12,7 @@ import type {
   PaginatedBoxResponse, UnitCheckResult,
   UnitRemovalInput, UnitRemovalRecord, RemovalReasonOption,
   StorageListFilter, StorageListQuery, PaginatedListResponse, StorageSummary,
-  MoveBoxPayload, RackSlotMap,
+  MoveBoxPayload, RackSlotMap, CorrectBloodPayload, CorrectBloodResult,
 } from './StorageType'
 
 const storageService = {
@@ -105,6 +105,10 @@ const storageService = {
   /** PATCH /boxes/:id/location — ย้ายกล่อง (ห้อง rack ส่ง level + position ด้วย) */
   moveBox: (boxId: string, data: MoveBoxPayload) =>
     apiAdapter.patch<MoveBoxPayload, StorageBoxItem>(`${GET_BOXES}/${boxId}/location`, data),
+
+  /** PATCH /boxes/:id/blood — แก้หมู่เลือดที่บันทึกผิด (ADMIN) */
+  correctBlood: (boxId: string, data: CorrectBloodPayload) =>
+    apiAdapter.patch<CorrectBloodPayload, CorrectBloodResult>(`${PATCH_BOX_BLOOD}/${boxId}/blood`, data),
 
   /** GET /master/zones/:zoneId/racks/:shelf — กล่องที่วางอยู่ในแต่ละช่อง (ชั้น → ช่อง → กล่อง) */
   getRackSlots: async (zoneId: string, shelf: string): Promise<RackSlotMap> => {
